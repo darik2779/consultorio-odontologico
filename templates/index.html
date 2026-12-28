@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Consultorio Odontológico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <nav class="bg-blue-900 text-white shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/15 p-2 rounded-xl border border-white/25">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-8 h-8" fill="none">
+                        <path d="M22 10C15 10 10 15.5 10 23c0 7 3 13 5 20 1.3 4.6 2.5 11 6 11s4.5-6 6.5-10.5c1-2.2 2.2-3.5 4.5-3.5s3.5 1.3 4.5 3.5C38.5 48 39.5 54 43 54s4.7-6.4 6-11c2-7 5-13 5-20 0-7.5-5-13-12-13-4.5 0-7.5 2.5-10 2.5S26.5 10 22 10Z" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="rgba(255,255,255,0.18)"/>
+                        <path d="M19 23c0-3.5 2.2-6 5-6" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                        <circle cx="48" cy="14" r="3" fill="#34d399"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide leading-tight">Consultorio Odontológico</h1>
+                    <p class="text-[11px] text-blue-200 tracking-wider uppercase">Gestión Clínica Integral</p>
+                </div>
+            </div>
+            <a href="/reporte-inasistencias" target="_blank" class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-3 py-1.5 rounded-lg transition">
+                📋 Reporte de Inasistencias
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 py-8 space-y-8 flex-grow w-full">
+
+        {% if msg == 'paciente_creado' %}
+        <div class="bg-emerald-100 border-l-4 border-emerald-600 text-emerald-900 px-5 py-3.5 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+            <div>
+                <p>🟢 ¡Paciente registrado correctamente!</p>
+                <p class="text-xs font-normal text-emerald-800 mt-0.5">👉 <strong>Siguiente paso:</strong> El formulario de paciente quedó bloqueado para evitar duplicados. Ahora agenda una cita a la derecha o abre la ficha del paciente abajo.</p>
+            </div>
+            <a href="/" class="text-emerald-700 hover:underline text-xs ml-4">Cerrar</a>
+        </div>
+        {% elif msg == 'cedula_duplicada' %}
+        <div class="bg-red-100 border-l-4 border-red-600 text-red-900 px-5 py-3.5 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+            <div>
+                <p>🔴 No se pudo registrar: esa cédula ya existe en el sistema.</p>
+                <p class="text-xs font-normal text-red-800 mt-0.5">👉 <strong>Qué debes hacer:</strong> Busca al paciente en la tabla de abajo para abrir su ficha o actualizar sus datos.</p>
+            </div>
+            <a href="/" class="text-red-700 hover:underline text-xs ml-4">Cerrar</a>
+        </div>
+        {% elif msg == 'cita_creada' %}
+        <div class="bg-teal-100 border-l-4 border-teal-600 text-teal-900 px-5 py-3.5 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+            <div>
+                <p>✅ ¡Cita agendada correctamente!</p>
+                <p class="text-xs font-normal text-teal-800 mt-0.5">👉 <strong>Siguiente paso:</strong> El formulario de cita quedó bloqueado. Cuando el paciente llegue, cambia su estado a "Asistió" y haz clic en su nombre para abrir la ficha clínica.</p>
+            </div>
+            <a href="/" class="text-teal-700 hover:underline text-xs ml-4">Cerrar</a>
+        </div>
+        {% elif msg == 'cita_actualizada' %}
+        <div class="bg-blue-100 border-l-4 border-blue-600 text-blue-900 px-5 py-3.5 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+            <div>
+                <p>🔵 ¡Estado de la cita actualizado correctamente!</p>
+                <p class="text-xs font-normal text-blue-800 mt-0.5">👉 <strong>Siguiente paso:</strong> Si el paciente asistió, haz clic en su nombre para llenar su odontograma, evoluciones y pagos.</p>
+            </div>
+            <a href="/" class="text-blue-700 hover:underline text-xs ml-4">Cerrar</a>
+        </div>
+        {% elif msg == 'paciente_eliminado' %}
+        <div class="bg-amber-100 border-l-4 border-amber-600 text-amber-900 px-5 py-3.5 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+            <div>
+                <p>🟠 Paciente y sus registros eliminados correctamente.</p>
+                <p class="text-xs font-normal text-amber-800 mt-0.5">👉 <strong>Siguiente paso:</strong> Puedes registrar un nuevo paciente o continuar gestionando la agenda.</p>
+            </div>
+            <a href="/" class="text-amber-700 hover:underline text-xs ml-4">Cerrar</a>
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-blue-900 mb-4 border-b pb-2">1. Registrar Nuevo Paciente</h2>
+                <form action="/pacientes" method="post" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Cédula / RUC *</label>
+                            <input type="text" name="cedula" required placeholder="Ej: 1713626800"
+                                class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Teléfono / WhatsApp</label>
+                            <input type="text" name="telefono" placeholder="Ej: 0991234567"
+                                class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nombres y Apellidos *</label>
+                        <input type="text" name="nombres" required placeholder="Nombre completo del paciente"
+                            class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Correo electrónico</label>
+                        <input type="email" name="email" placeholder="correo@ejemplo.com"
+                            class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Alergias</label>
+                            <input type="text" name="alergias" value="Ninguna"
+                                class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Enfermedades base</label>
+                            <input type="text" name="enfermedades_base" value="Ninguna"
+                                class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg text-sm transition">
+                        Guardar Paciente
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-blue-900 mb-4 border-b pb-2">2. Agendar Cita</h2>
+                <form action="/citas" method="post" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Seleccionar Paciente *</label>
+                        <select name="paciente_id" required
+                            class="w-full px-3 py-2 border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="">-- Elige un paciente --</option>
+                            {% for p in todos_pacientes %}
+                            <option value="{{ p.id }}">{{ p.nombres }} ({{ p.cedula }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha y Hora *</label>
+                        <input type="datetime-local" name="fecha_hora" required
+                            class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Motivo de consulta *</label>
+                        <input type="text" name="motivo" required placeholder="Ej: Revisión, limpieza, implante frontal"
+                            class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg text-sm transition mt-2">
+                        Agendar Cita
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Cuadro 1: Solo Citas Activas / Próximas -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-2 mb-4">
+                <h2 class="text-lg font-bold text-blue-900">Citas Próximas / Programadas ({{ citas_activas|length }})</h2>
+                <a href="/reporte-inasistencias" target="_blank" class="text-xs bg-red-100 text-red-800 hover:bg-red-200 font-bold px-3 py-1.5 rounded-lg">
+                    🖨️ Imprimir Reporte de No Asistidos
+                </a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 uppercase text-xs">
+                            <th class="py-3 px-4 rounded-tl-lg">Fecha y Hora</th>
+                            <th class="py-3 px-4">Paciente</th>
+                            <th class="py-3 px-4">Motivo</th>
+                            <th class="py-3 px-4 rounded-tr-lg text-center">Estado / Asistencia</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        {% for c in citas_activas %}
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-4 font-medium">{{ c.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td class="py-3 px-4">
+                                <a href="/pacientes/{{ c.paciente_id }}" class="text-blue-700 hover:underline">{{ c.paciente.nombres }}</a>
+                            </td>
+                            <td class="py-3 px-4">{{ c.motivo }}</td>
+                            <td class="py-3 px-4 text-center">
+                                <form action="/citas/{{ c.id }}/estado" method="post" class="inline-flex gap-1 items-center">
+                                    <select name="estado" onchange="this.form.submit()"
+                                        class="text-xs px-2 py-1 rounded border font-semibold bg-blue-50 border-blue-300 text-blue-800">
+                                        <option value="Programada" selected>Programada</option>
+                                        <option value="Asistió">Asistió</option>
+                                        <option value="No asistió">No asistió</option>
+                                        <option value="Reagendada">Reagendada</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="py-6 text-center text-slate-400">No hay citas próximas pendientes.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Cuadro 2: Historial de Reagendamientos, Inasistencias y Atendidas -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-bold text-slate-700 mb-4">Historial / Reagendamientos e Inasistencias ({{ citas_historial|length }})</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 uppercase text-xs">
+                            <th class="py-3 px-4 rounded-tl-lg">Fecha y Hora</th>
+                            <th class="py-3 px-4">Paciente</th>
+                            <th class="py-3 px-4">Motivo</th>
+                            <th class="py-3 px-4 rounded-tr-lg text-center">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        {% for c in citas_historial %}
+                        {% set no_asistio = (c.estado == 'No asistió') or (c.estado == 'Programada' and c.fecha_hora < ahora) %}
+                        <tr class="{% if no_asistio %}bg-red-100 text-red-900 font-semibold{% elif c.estado == 'Reagendada' %}bg-amber-50 text-amber-900{% else %}bg-emerald-50 text-emerald-900{% endif %}">
+                            <td class="py-3 px-4">{{ c.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td class="py-3 px-4">
+                                <a href="/pacientes/{{ c.paciente_id }}" class="hover:underline">{{ c.paciente.nombres }}</a>
+                                {% if no_asistio %}<span class="ml-2 text-xs bg-red-600 text-white px-2 py-0.5 rounded-full">NO ASISTIÓ</span>{% endif %}
+                            </td>
+                            <td class="py-3 px-4">{{ c.motivo }}</td>
+                            <td class="py-3 px-4 text-center">
+                                <form action="/citas/{{ c.id }}/estado" method="post" class="inline-flex gap-1 items-center">
+                                    <select name="estado" onchange="this.form.submit()"
+                                        class="text-xs px-2 py-1 rounded border font-semibold bg-white">
+                                        <option value="Programada" {% if c.estado == 'Programada' %}selected{% endif %}>Programada</option>
+                                        <option value="Asistió" {% if c.estado == 'Asistió' %}selected{% endif %}>Asistió</option>
+                                        <option value="No asistió" {% if c.estado == 'No asistió' %}selected{% endif %}>No asistió</option>
+                                        <option value="Reagendada" {% if c.estado == 'Reagendada' %}selected{% endif %}>Reagendada</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="py-6 text-center text-slate-400">Sin historial ni reagendamientos aún.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tabla de Pacientes Registrados -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3 mb-4">
+                <h2 class="text-lg font-bold text-blue-900">Pacientes Registrados ({{ pacientes|length }})</h2>
+                <form action="/" method="get" class="flex gap-2">
+                    <input type="text" name="q" value="{{ q or '' }}" placeholder="Buscar por nombre o cédula..."
+                        class="px-3 py-1.5 border rounded-lg text-sm w-64 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-1.5 rounded-lg text-sm font-semibold">
+                        Buscar
+                    </button>
+                    {% if q %}
+                    <a href="/" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg text-sm">Limpiar</a>
+                    {% endif %}
+                </form>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 uppercase text-xs">
+                            <th class="py-3 px-4 rounded-tl-lg">Cédula</th>
+                            <th class="py-3 px-4">Nombres</th>
+                            <th class="py-3 px-4">Teléfono</th>
+                            <th class="py-3 px-4">Alergias</th>
+                            <th class="py-3 px-4 text-right">Por Cancelar</th>
+                            <th class="py-3 px-4 rounded-tr-lg text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        {% for p in pacientes %}
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-4 font-mono text-xs">{{ p.cedula }}</td>
+                            <td class="py-3 px-4 font-medium">
+                                <a href="/pacientes/{{ p.id }}" class="text-blue-700 hover:underline">{{ p.nombres }}</a>
+                            </td>
+                            <td class="py-3 px-4">{{ p.telefono or '-' }}</td>
+                            <td class="py-3 px-4 text-red-700 font-medium">{{ p.alergias }}</td>
+                            <td class="py-3 px-4 text-right font-bold {% if saldos.get(p.id, 0) > 0 %}text-red-700{% else %}text-emerald-700{% endif %}">
+                                ${{ '%.2f'|format(saldos.get(p.id, 0)) }}
+                            </td>
+                            <td class="py-3 px-4 text-center space-x-2">
+                                <a href="/pacientes/{{ p.id }}" class="text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded font-semibold hover:bg-blue-200">
+                                    Ficha
+                                </a>
+                                <a href="/pacientes/{{ p.id }}/reporte" target="_blank" class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded font-semibold hover:bg-emerald-200">
+                                    Reporte / PDF
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="py-6 text-center text-slate-400">No se encontraron pacientes.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="max-w-6xl mx-auto px-4 py-6 mt-8 border-t border-slate-300 text-center text-xs text-slate-500 w-full">
+        Elaborado por <span class="font-bold text-blue-900">Ing. David Ricardo Valverde Benítez Mgs</span> · Consultorio Odontológico
+    </footer>
+
+    <script>
+        function bloquearFormularioInicio(formSelector, etiquetaBoton) {
+            const form = document.querySelector(formSelector);
+            if (!form) return;
+
+            const campos = form.querySelectorAll('input, select, textarea, button[type="submit"]');
+            campos.forEach(el => {
+                el.disabled = true;
+                el.classList.add('opacity-60', 'cursor-not-allowed', 'bg-slate-200');
+            });
+
+            if (form.querySelector('.btn-desbloquear-inicio')) return;
+
+            const aviso = document.createElement('div');
+            aviso.className = 'flex flex-wrap items-center justify-between gap-2 bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold mb-3 border border-slate-300';
+            aviso.innerHTML = `
+                <span>🔒 Guardado y bloqueado para evitar duplicados.</span>
+                <button type="button" class="btn-desbloquear-inicio bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded font-bold transition">
+                    ✏️ ${etiquetaBoton}
+                </button>
+            `;
+            form.prepend(aviso);
+
+            aviso.querySelector('.btn-desbloquear-inicio').addEventListener('click', () => {
+                campos.forEach(el => {
+                    el.disabled = false;
+                    el.classList.remove('opacity-60', 'cursor-not-allowed', 'bg-slate-200');
+                });
+                aviso.remove();
+            });
+        }
+
+        const msgInicio = new URLSearchParams(window.location.search).get('msg');
+        if (msgInicio === 'paciente_creado') {
+            bloquearFormularioInicio('form[action="/pacientes"]', 'Editar / Nuevo Paciente');
+        } else if (msgInicio === 'cita_creada') {
+            bloquearFormularioInicio('form[action="/citas"]', 'Editar / Nueva Cita');
+        }
+    </script>
+</body>
+</html>
