@@ -3,6 +3,15 @@ from sqlalchemy.orm import relationship
 from datetime import datetime
 from database import Base
 
+class Usuario(Base):
+    __tablename__ = "usuarios"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(50), unique=True, index=True, nullable=False)
+    password = Column(String(120), nullable=False)
+    rol = Column(String(20), nullable=False, default="usuario")  # "admin" o "usuario"
+
+
 class Paciente(Base):
     __tablename__ = "pacientes"
 
