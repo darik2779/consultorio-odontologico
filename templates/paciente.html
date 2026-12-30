@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ficha de {{ paciente.nombres }} - Consultorio Odontológico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col">
+    <nav class="bg-blue-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <a href="/" class="flex items-center gap-2 text-xl font-bold tracking-tight">
+                <span>Consultorio Odontológico</span>
+            </a>
+
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <a href="/" class="hover:underline font-semibold">Volver al inicio</a>
+                {% if usuario and usuario.rol == "admin" %}
+                <a href="/pacientes/{{ paciente.id }}/reporte" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg font-medium transition">
+                    Ver Reporte
+                </a>
+                {% endif %}
+                {% if usuario %}
+                <span class="bg-blue-800 px-3 py-1.5 rounded-lg text-xs font-medium">
+                    {{ usuario.username }} ({{ usuario.rol }})
+                </span>
+                <a href="/cambiar-clave" class="bg-slate-600 hover:bg-slate-700 px-3 py-1.5 rounded-lg font-medium transition">
+                    ¿Desea cambiar su clave?
+                </a>
+                <a href="/logout" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-semibold transition">
+                    Cerrar sesión
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto w-full p-4 flex-grow space-y-6">
+        {% if msg == "guardado" %}
+        <div class="bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-lg text-sm">
+            Odontograma actualizado.
+        </div>
+        {% elif msg == "evolucion_guardada" %}
+        <div class="bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-lg text-sm">
+            Evolución registrada.
+        </div>
+        {% elif msg == "cargo_guardado" %}
+        <div class="bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-lg text-sm">
+            Cargo / abono registrado.
+        </div>
+        {% elif msg == "cuenta_saldada" %}
+        <div class="bg-emerald-100 border border-emerald-400 text-emerald-800 px-4 py-3 rounded-lg text-sm font-semibold">
+            La cuenta ya está saldada ($0.00); no se permiten más abonos.
+        </div>
+        {% elif msg == "abono_excede_saldo" %}
+        <div class="bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded-lg text-sm font-semibold">
+            El abono no puede superar el saldo pendiente actual.
+        </div>
+        {% elif msg == "cargo_actualizado" %}
+        <div class="bg-blue-100 border border-blue-400 text-blue-800 px-4 py-3 rounded-lg text-sm">
+            Registro actualizado y saldo recalculado.
+        </div>
+        {% elif msg == "cargo_eliminado" %}
+        <div class="bg-amber-100 border border-amber-400 text-amber-800 px-4 py-3 rounded-lg text-sm">
+            Registro eliminado.
+        </div>
+        {% elif msg == "sin_permiso" %}
+        <div class="bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded-lg text-sm">
+            No tienes permisos para realizar esa acción (requiere rol de administrador).
+        </div>
+        {% endif %}
+
+        <!-- Cabecera del paciente -->
+        <section class="bg-white p-6 rounded-xl shadow">
+            <div class="flex flex-wrap justify-between items-start gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-blue-900">{{ paciente.nombres }}</h1>
+                    <p class="text-slate-600 text-sm mt-1">
+                        Cédula: <strong>{{ paciente.cedula }}</strong> |
+                        Celular: {{ paciente.telefono or "-" }} |
+                        Correo: {{ paciente.email or "-" }}
+                    </p>
+                    <p class="text-slate-500 text-xs mt-1">
+                        Alergias: <strong>{{ paciente.alergias or "Ninguna" }}</strong> |
+                        Enfermedades base: <strong>{{ paciente.enfermedades_base or "Ninguna" }}</strong>
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 text-center w-full md:w-auto">
+                    <div class="bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
+                        <p class="text-xs text-slate-500">Total Tratamientos</p>
+                        <p class="text-lg font-bold text-blue-900">${{ "%.2f"|format(total_tratamientos) }}</p>
+                    </div>
+                    <div class="bg-emerald-50 px-4 py-3 rounded-lg border border-emerald-100">
+                        <p class="text-xs text-slate-500">Total Abonos</p>
+                        <p class="text-lg font-bold text-emerald-700">${{ "%.2f"|format(total_abonos) }}</p>
+                    </div>
+                    <div class="bg-red-50 px-4 py-3 rounded-lg border border-red-100">
+                        <p class="text-xs text-slate-500">Saldo Pendiente</p>
+                        <p class="text-lg font-bold {% if saldo_pendiente > 0 %}text-red-700{% else %}text-emerald-700{% endif %}">
+                            ${{ "%.2f"|format(saldo_pendiente) }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Odontograma interactivo -->
+        <section class="bg-white p-6 rounded-xl shadow space-y-5">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+                <h2 class="text-lg font-bold text-blue-900">Odontograma Interactivo</h2>
+                <div class="flex flex-wrap gap-2 text-[11px] font-semibold">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400"></span>Sano</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-50 text-red-700"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Caries</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Resina</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Corona</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-50 text-purple-700"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>Endodoncia</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Implante</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-200 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>Ausente / Extracción</span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto pb-2">
+                <p class="text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Arcada Superior</p>
+                <div class="flex justify-center gap-1.5 min-w-max mx-auto">
+                    {% for d in dientes_sup %}
+                    {% set reg = odontograma_map.get(d|string) %}
+                    {% set est = reg.estado if reg else 'Sano' %}
+                    <button type="button"
+                        data-diente="{{ d }}"
+                        data-estado="{{ est }}"
+                        onclick="seleccionarDiente('{{ d }}')"
+                        class="diente-btn group flex flex-col items-center p-1 rounded-xl border-2 border-transparent hover:border-blue-300 transition focus:outline-none">
+                        <svg viewBox="0 0 36 44" class="diente-svg w-8 h-10 transition-colors" fill="#ffffff" stroke="#64748b" stroke-width="2">
+                            {% if d in [18,17,16,15,14,24,25,26,27,28] %}
+                            <path d="M8 10 C8 4, 14 4, 18 7 C22 4, 28 4, 28 10 C30 16, 29 24, 26 28 C25 34, 24 40, 21 40 C19 40, 19 32, 18 32 C17 32, 17 40, 15 40 C12 40, 11 34, 10 28 C7 24, 6 16, 8 10 Z"/>
+                            {% else %}
+                            <path d="M10 10 C10 4, 26 4, 26 10 C27 17, 25 25, 22 30 C21 35, 20 40, 18 40 C16 40, 15 35, 14 30 C11 25, 9 17, 10 10 Z"/>
+                            {% endif %}
+                        </svg>
+                        <span class="text-[11px] font-bold text-slate-700 mt-0.5">{{ d }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="overflow-x-auto pb-2">
+                <div class="flex justify-center gap-1.5 min-w-max mx-auto">
+                    {% for d in dientes_inf %}
+                    {% set reg = odontograma_map.get(d|string) %}
+                    {% set est = reg.estado if reg else 'Sano' %}
+                    <button type="button"
+                        data-diente="{{ d }}"
+                        data-estado="{{ est }}"
+                        onclick="seleccionarDiente('{{ d }}')"
+                        class="diente-btn group flex flex-col items-center p-1 rounded-xl border-2 border-transparent hover:border-blue-300 transition focus:outline-none">
+                        <span class="text-[11px] font-bold text-slate-700 mb-0.5">{{ d }}</span>
+                        <svg viewBox="0 0 36 44" class="diente-svg w-8 h-10 transition-colors rotate-180" fill="#ffffff" stroke="#64748b" stroke-width="2">
+                            {% if d in [48,47,46,45,44,34,35,36,37,38] %}
+                            <path d="M8 10 C8 4, 14 4, 18 7 C22 4, 28 4, 28 10 C30 16, 29 24, 26 28 C25 34, 24 40, 21 40 C19 40, 19 32, 18 32 C17 32, 17 40, 15 40 C12 40, 11 34, 10 28 C7 24, 6 16, 8 10 Z"/>
+                            {% else %}
+                            <path d="M10 10 C10 4, 26 4, 26 10 C27 17, 25 25, 22 30 C21 35, 20 40, 18 40 C16 40, 15 35, 14 30 C11 25, 9 17, 10 10 Z"/>
+                            {% endif %}
+                        </svg>
+                    </button>
+                    {% endfor %}
+                </div>
+                <p class="text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 mt-2">Arcada Inferior</p>
+            </div>
+
+            <form action="/pacientes/{{ paciente.id }}/odontograma" method="POST" autocomplete="off" class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t">
+                <input type="text" name="pieza_dental" id="pieza_dental" placeholder="Pieza (ej: 16)" required autocomplete="off"
+                    class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <select name="estado" id="estado_dental" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    {% for est in estados_colores.keys() %}
+                    <option value="{{ est }}">{{ est }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="observacion" placeholder="Observación" autocomplete="off"
+                    class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg text-sm transition">
+                    Guardar Pieza
+                </button>
+            </form>
+        </section>
+
+        <!-- Evoluciones clínicas mejoradas -->
+        <section class="bg-white p-6 rounded-xl shadow space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-blue-900">Evoluciones Clínicas</h2>
+                    <p class="text-xs text-slate-500">Registre el procedimiento o revisión, hallazgos de la sesión y seguimiento recomendado.</p>
+                </div>
+                <span class="text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
+                    {{ evoluciones|length }} registro(s)
+                </span>
+            </div>
+
+            <form id="form-evolucion" action="/pacientes/{{ paciente.id }}/evoluciones" method="POST" autocomplete="off"
+                  class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div class="md:col-span-4 space-y-1.5">
+                    <label for="evo_procedimiento_select" class="block text-xs font-bold text-slate-700">
+                        1. ¿Qué procedimiento o revisión se realizó? *
+                    </label>
+                    <select id="evo_procedimiento_select"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="">Seleccione una opción...</option>
+                        <option value="Revisión / Control de tratamiento">Revisión / Control de tratamiento</option>
+                        <option value="Revisión de implante">Revisión de implante</option>
+                        <option value="Profilaxis / Limpieza dental">Profilaxis / Limpieza dental</option>
+                        <option value="Resina / Obturación">Resina / Obturación</option>
+                        <option value="Endodoncia">Endodoncia</option>
+                        <option value="Extracción dental">Extracción dental</option>
+                        <option value="Cirugía oral / Implante">Cirugía oral / Implante</option>
+                        <option value="Corona / Prótesis">Corona / Prótesis</option>
+                        <option value="__otro__">Otro (especificar)...</option>
+                    </select>
+                    <input type="text" name="procedimiento" id="evo_procedimiento_final" required
+                           placeholder="Ej: Revisión / Control de tratamiento"
+                           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="md:col-span-5 space-y-1.5">
+                    <label for="evo_notas" class="block text-xs font-bold text-slate-700">
+                        2. ¿Qué hallazgos, observaciones o tolerancia hubo?
+                    </label>
+                    <textarea name="notas" id="evo_notas" rows="2"
+                              placeholder="Ej: Tejidos en buen estado, sin inflamación; tolera bien la sesión."
+                              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                </div>
+
+                <div class="md:col-span-3 space-y-1.5">
+                    <label for="evo_proxima_select" class="block text-xs font-bold text-slate-700">
+                        3. ¿Cuándo es la próxima indicación?
+                    </label>
+                    <select id="evo_proxima_select"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="">Seleccione tiempo...</option>
+                        <option value="7 días">7 días</option>
+                        <option value="15 días">15 días</option>
+                        <option value="3 semanas">3 semanas</option>
+                        <option value="1 mes">1 mes</option>
+                        <option value="3 meses">3 meses</option>
+                        <option value="6 meses">6 meses</option>
+                        <option value="Control anual">Control anual</option>
+                        <option value="__otro__">Otra indicación...</option>
+                    </select>
+                    <input type="text" name="proxima_indicacion" id="evo_proxima_final"
+                           placeholder="Ej: Control en 3 semanas"
+                           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="md:col-span-12 flex justify-end">
+                    <button type="submit"
+                            class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition shadow-sm">
+                        Registrar Evolución
+                    </button>
+                </div>
+            </form>
+
+            <div class="space-y-2.5">
+                {% for e in evoluciones %}
+                <div class="border border-slate-200 rounded-xl p-4 text-sm bg-slate-50/70 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-blue-950">{{ e.procedimiento }}</span>
+                            <span class="text-xs text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+                                {{ e.fecha.strftime("%d/%m/%Y %H:%M") }}
+                            </span>
+                        </div>
+                        {% if e.notas %}<p class="text-slate-700">{{ e.notas }}</p>{% endif %}
+                    </div>
+                    {% if e.proxima_indicacion %}
+                    <span class="shrink-0 inline-flex items-center text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full">
+                        Próximo: {{ e.proxima_indicacion }}
+                    </span>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="text-sm text-slate-500 text-center py-4">Sin evoluciones registradas.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Tratamientos, pagos y abonos -->
+        <section class="bg-white p-6 rounded-xl shadow space-y-5">
+            <h2 class="text-lg font-bold text-blue-900">Tratamientos, Pagos y Abonos</h2>
+
+            {% set cuenta_saldada = (saldo_pendiente <= 0 and total_tratamientos > 0) %}
+            <form action="/pacientes/{{ paciente.id }}/cargos" method="POST" autocomplete="off"
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div class="sm:col-span-2 lg:col-span-5 flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-200">
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="chk_solo_abono"
+                            {% if tiene_tratamiento %}checked disabled{% endif %}
+                            class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 disabled:opacity-50">
+                        <label for="chk_solo_abono" class="text-xs font-semibold {% if tiene_tratamiento %}text-slate-500{% else %}text-blue-900 cursor-pointer{% endif %}">
+                            {% if tiene_tratamiento %}
+                            Tratamiento ya registrado — Plazo fijado en {{ plazo_fijado }} y seguimiento/abonos correlativos activos
+                            {% else %}
+                            Es abono / revisión de un tratamiento existente (congelar "Valor por cobrar" en $0.00)
+                            {% endif %}
+                        </label>
+                    </div>
+                    {% if cuenta_saldada %}
+                    <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                        Cuenta saldada ($0.00) — No se permiten más abonos
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tratamiento / Concepto *</label>
+                    <input type="text" name="concepto" id="nuevo_concepto" value="{{ concepto_sugerido }}" required autocomplete="off"
+                        {% if cuenta_saldada %}disabled{% endif %}
+                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-200">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Valor por cobrar ($)</label>
+                    <input type="number" step="0.01" min="0" name="valor" id="nuevo_valor" value="0"
+                        {% if tiene_tratamiento or cuenta_saldada %}readonly disabled{% endif %}
+                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-slate-200 text-slate-500 cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Abono ($)</label>
+                    <input type="number" step="0.01" min="0" name="abono" id="nuevo_abono" value="0"
+                        {% if cuenta_saldada %}disabled{% endif %}
+                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-200">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Plazo (hasta 24 meses)</label>
+                    {% if tiene_tratamiento %}
+                    <input type="text" name="lapso" value="{{ plazo_fijado }}" readonly
+                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-slate-200 text-slate-700 font-semibold cursor-not-allowed">
+                    {% else %}
+                    <select name="lapso"
+                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="Contado">Contado</option>
+                        <option value="3 meses">3 meses</option>
+                        <option value="6 meses">6 meses</option>
+                        <option value="12 meses">12 meses</option>
+                        <option value="24 meses" selected>24 meses</option>
+                    </select>
+                    {% endif %}
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg px-4 py-2 text-sm">
+                    <span class="font-semibold text-blue-900">
+                        Saldo pendiente estimado (Saldo actual: ${{ "%.2f"|format(saldo_pendiente) }}):
+                    </span>
+                    <span id="valor_pendiente_preview" class="text-lg font-bold text-emerald-600">${{ "%.2f"|format(saldo_pendiente) }}</span>
+                </div>
+
+                <button type="submit" {% if cuenta_saldada %}disabled{% endif %}
+                    class="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-semibold py-2 rounded-lg text-sm transition">
+                    Registrar
+                </button>
+            </form>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-blue-50 text-blue-900 border-b text-xs uppercase">
+                            <th class="p-3">Fecha</th>
+                            <th class="p-3">Concepto</th>
+                            <th class="p-3">Plazo</th>
+                            <th class="p-3 text-right">Valor</th>
+                            <th class="p-3 text-right">Abono</th>
+                            <th class="p-3 text-right">Valor Pendiente</th>
+                            <th class="p-3 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set ns = namespace(acum_valor=0.0, acum_abono=0.0) %}
+                        {% for c in cargos %}
+                        {% set ns.acum_valor = ns.acum_valor + (c.valor or 0.0) %}
+                        {% set ns.acum_abono = ns.acum_abono + (c.abono or 0.0) %}
+                        {% set pendiente = ns.acum_valor - ns.acum_abono %}
+                        <tr class="border-b hover:bg-slate-50">
+                            <td class="p-3">{{ c.fecha.strftime("%d/%m/%Y") }}</td>
+                            <td class="p-3 font-medium">{{ c.concepto }}</td>
+                            <td class="p-3 text-blue-700">{{ c.lapso }}</td>
+                            <td class="p-3 text-right font-semibold">${{ "%.2f"|format(c.valor) }}</td>
+                            <td class="p-3 text-right font-semibold text-emerald-700">${{ "%.2f"|format(c.abono) }}</td>
+                            <td class="p-3 text-right font-bold {% if pendiente > 0 %}text-red-600{% else %}text-emerald-600{% endif %}">
+                                ${{ "%.2f"|format(pendiente if pendiente > 0 else 0) }}
+                            </td>
+                            <td class="p-3 text-right space-x-1">
+                                {% if usuario and usuario.rol == "admin" %}
+                                <button type="button"
+                                    onclick="toggleEditar('edit-{{ c.id }}')"
+                                    class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded text-xs font-semibold">
+                                    Editar
+                                </button>
+                                <form action="/pacientes/{{ paciente.id }}/cargos/{{ c.id }}/eliminar" method="POST" class="inline"
+                                      onsubmit="return confirm('¿Eliminar este registro?');">
+                                    <button type="submit"
+                                        class="bg-red-100 hover:bg-red-200 text-red-800 px-2.5 py-1 rounded text-xs font-semibold">
+                                        Eliminar
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-xs text-slate-400">Solo admin</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% if usuario and usuario.rol == "admin" %}
+                        <tr id="edit-{{ c.id }}" class="hidden bg-amber-50/70 border-b">
+                            <td colspan="7" class="p-3">
+                                <form action="/pacientes/{{ paciente.id }}/cargos/{{ c.id }}/editar" method="POST"
+                                      class="form-editar-cargo grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Concepto</label>
+                                        <input type="text" name="concepto" value="{{ c.concepto }}" required
+                                            class="w-full border border-slate-300 rounded px-2 py-1 text-xs bg-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Valor ($)</label>
+                                        <input type="number" step="0.01" min="0" name="valor" value="{{ c.valor }}" required
+                                            class="w-full border border-slate-300 rounded px-2 py-1 text-xs bg-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Abono ($)</label>
+                                        <input type="number" step="0.01" min="0" name="abono" value="{{ c.abono }}" required
+                                            class="w-full border border-slate-300 rounded px-2 py-1 text-xs bg-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Plazo</label>
+                                        <input type="text" name="lapso" value="{{ c.lapso }}"
+                                            class="w-full border border-slate-300 rounded px-2 py-1 text-xs bg-white">
+                                    </div>
+                                    <div class="bg-white border border-slate-200 rounded px-2 py-1 text-center">
+                                        <span class="pendiente-edicion text-xs font-bold text-slate-700">Pendiente: $0.00</span>
+                                    </div>
+                                    <div class="flex gap-1">
+                                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded text-xs font-semibold">
+                                            Guardar
+                                        </button>
+                                        <button type="button" onclick="toggleEditar('edit-{{ c.id }}')"
+                                            class="bg-slate-300 hover:bg-slate-400 text-slate-800 px-2 py-1 rounded text-xs">
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="p-4 text-center text-slate-500">Sin cargos ni abonos registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-blue-900 text-white text-center py-3 text-sm mt-8">
+        Elaborado por Ing. David Ricardo Valverde Benítez Mgs
+    </footer>
+
+    <script>
+        const COLORES_DIENTE = {
+            "Sano":       { fill: "#ffffff", stroke: "#64748b" },
+            "Caries":     { fill: "#fecaca", stroke: "#dc2626" },
+            "Resina":     { fill: "#bfdbfe", stroke: "#2563eb" },
+            "Corona":     { fill: "#fde68a", stroke: "#d97706" },
+            "Endodoncia": { fill: "#e9d5ff", stroke: "#9333ea" },
+            "Extraccion": { fill: "#e2e8f0", stroke: "#334155" },
+            "Extracción": { fill: "#e2e8f0", stroke: "#334155" },
+            "Ausente":    { fill: "#cbd5e1", stroke: "#475569" },
+            "Implante":   { fill: "#bbf7d0", stroke: "#16a34a" }
+        };
+
+        let dienteSeleccionado = null;
+
+        function pintarDienteSVG(btn, estado) {
+            const svg = btn.querySelector(".diente-svg");
+            if (!svg) return;
+            const c = COLORES_DIENTE[estado] || COLORES_DIENTE["Sano"];
+            svg.setAttribute("fill", c.fill);
+            svg.setAttribute("stroke", c.stroke);
+        }
+
+        function restaurarColorOriginal(numero) {
+            const btn = document.querySelector(`.diente-btn[data-diente="${numero}"]`);
+            if (btn) pintarDienteSVG(btn, btn.dataset.estado || "Sano");
+        }
+
+        function quitarSeleccionDiente() {
+            const input = document.getElementById("pieza_dental");
+            const selectEstado = document.getElementById("estado_dental");
+            if (dienteSeleccionado) restaurarColorOriginal(dienteSeleccionado);
+            document.querySelectorAll(".diente-btn").forEach(function (btn) {
+                btn.classList.remove("border-blue-600", "bg-blue-50", "scale-110");
+                btn.classList.add("border-transparent");
+            });
+            dienteSeleccionado = null;
+            if (input) input.value = "";
+            if (selectEstado) selectEstado.value = "Sano";
+        }
+
+        function quitarEstadoYGuardar(numero) {
+            const input = document.getElementById("pieza_dental");
+            const selectEstado = document.getElementById("estado_dental");
+            const form = input ? input.closest("form") : null;
+            if (!input || !selectEstado || !form) return;
+            input.value = numero;
+            selectEstado.value = "Sano";
+            form.submit();
+        }
+
+        function seleccionarDiente(numero) {
+            const numStr = String(numero);
+            const btnNuevo = document.querySelector(`.diente-btn[data-diente="${numStr}"]`);
+            const input = document.getElementById("pieza_dental");
+            const selectEstado = document.getElementById("estado_dental");
+            const estadoActual = (btnNuevo && btnNuevo.dataset.estado) ? btnNuevo.dataset.estado : "Sano";
+
+            if (dienteSeleccionado === numStr) {
+                if (estadoActual !== "Sano") {
+                    if (confirm(`¿Deseas quitar el estado "${estadoActual}" de la pieza ${numStr} y dejarla como Sano?`)) {
+                        quitarEstadoYGuardar(numStr);
+                    }
+                } else if (confirm(`¿Deseas quitar la selección de la pieza ${numStr}?`)) {
+                    quitarSeleccionDiente();
+                }
+                return;
+            }
+
+            if (dienteSeleccionado !== null) {
+                if (!confirm(`Tienes seleccionada la pieza ${dienteSeleccionado}. ¿Estás seguro de cambiar a la pieza ${numStr}?`)) {
+                    return;
+                }
+                restaurarColorOriginal(dienteSeleccionado);
+            } else if (estadoActual !== "Sano") {
+                if (confirm(`La pieza ${numStr} está registrada como "${estadoActual}".\n\n• Aceptar: quitar el estado y volver a Sano.\n• Cancelar: mantenerla seleccionada para editar.`)) {
+                    quitarEstadoYGuardar(numStr);
+                    return;
+                }
+            }
+
+            dienteSeleccionado = numStr;
+            if (input) input.value = numStr;
+
+            document.querySelectorAll(".diente-btn").forEach(function (btn) {
+                btn.classList.remove("border-blue-600", "bg-blue-50", "scale-110");
+                btn.classList.add("border-transparent");
+                if (btn.dataset.diente === numStr) {
+                    btn.classList.remove("border-transparent");
+                    btn.classList.add("border-blue-600", "bg-blue-50", "scale-110");
+                    if (selectEstado) selectEstado.value = estadoActual;
+                }
+            });
+        }
+
+        function toggleEditar(id) {
+            const fila = document.getElementById(id);
+            if (fila) fila.classList.toggle("hidden");
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            document.querySelectorAll(".diente-btn").forEach(function (btn) {
+                pintarDienteSVG(btn, btn.dataset.estado || "Sano");
+            });
+
+            const selectEstado = document.getElementById("estado_dental");
+            const inputPieza = document.getElementById("pieza_dental");
+            if (selectEstado && inputPieza) {
+                selectEstado.addEventListener("change", function () {
+                    const num = inputPieza.value.trim();
+                    const btn = document.querySelector(`.diente-btn[data-diente="${num}"]`);
+                    if (btn) pintarDienteSVG(btn, selectEstado.value);
+                });
+            }
+
+            // Combos + texto libre en Evoluciones Clínicas
+            const procSel = document.getElementById("evo_procedimiento_select");
+            const procInp = document.getElementById("evo_procedimiento_final");
+            const proxSel = document.getElementById("evo_proxima_select");
+            const proxInp = document.getElementById("evo_proxima_final");
+
+            if (procSel && procInp) {
+                procSel.addEventListener("change", function () {
+                    if (procSel.value === "__otro__") {
+                        procInp.value = "";
+                        procInp.focus();
+                    } else if (procSel.value) {
+                        procInp.value = procSel.value;
+                    }
+                });
+            }
+            if (proxSel && proxInp) {
+                proxSel.addEventListener("change", function () {
+                    if (proxSel.value === "__otro__") {
+                        proxInp.value = "";
+                        proxInp.focus();
+                    } else if (proxSel.value) {
+                        proxInp.value = proxSel.value;
+                    }
+                });
+            }
+
+            // Saldo estimado y validaciones de abonos
+            const TIENE_TRATAMIENTO = {{ 'true' if tiene_tratamiento else 'false' }};
+            const CUENTA_SALDADA = {{ 'true' if cuenta_saldada else 'false' }};
+            const SALDO_ACTUAL = {{ saldo_pendiente|default(0) }};
+            const chkSoloAbono = document.getElementById("chk_solo_abono");
+            const inputValor = document.getElementById("nuevo_valor");
+            const inputAbono = document.getElementById("nuevo_abono");
+            const preview = document.getElementById("valor_pendiente_preview");
+
+            function actualizarEstadoValor() {
+                if (!inputValor) return;
+                if (CUENTA_SALDADA) {
+                    inputValor.value = "0";
+                    inputValor.readOnly = true;
+                    inputValor.disabled = true;
+                    return;
+                }
+                if (TIENE_TRATAMIENTO) {
+                    inputValor.value = "0";
+                    inputValor.readOnly = true;
+                    inputValor.classList.add("bg-slate-200", "text-slate-500", "cursor-not-allowed");
+                    inputValor.classList.remove("bg-white");
+                    if (chkSoloAbono) {
+                        chkSoloAbono.checked = true;
+                        chkSoloAbono.disabled = true;
+                    }
+                } else if (chkSoloAbono && chkSoloAbono.checked) {
+                    inputValor.value = "0";
+                    inputValor.readOnly = true;
+                    inputValor.classList.add("bg-slate-200", "text-slate-500", "cursor-not-allowed");
+                    inputValor.classList.remove("bg-white");
+                } else {
+                    inputValor.readOnly = false;
+                    inputValor.classList.remove("bg-slate-200", "text-slate-500", "cursor-not-allowed");
+                    inputValor.classList.add("bg-white");
+                }
+                calcularPendiente();
+            }
+
+            function calcularPendiente() {
+                if (!inputValor || !inputAbono || !preview) return;
+                const valor = TIENE_TRATAMIENTO ? 0 : (parseFloat(inputValor.value) || 0);
+                const abono = parseFloat(inputAbono.value) || 0;
+                const nuevoSaldo = Math.max(0, SALDO_ACTUAL + valor - abono);
+                preview.textContent = "$" + nuevoSaldo.toFixed(2);
+                preview.className = "text-lg font-bold " + (nuevoSaldo > 0 ? "text-red-600" : "text-emerald-600");
+            }
+
+            if (chkSoloAbono) chkSoloAbono.addEventListener("change", actualizarEstadoValor);
+            if (inputValor && inputAbono) {
+                inputValor.addEventListener("input", calcularPendiente);
+                inputAbono.addEventListener("input", calcularPendiente);
+                actualizarEstadoValor();
+            }
+
+            const formCargos = inputAbono ? inputAbono.closest("form") : null;
+            if (formCargos) {
+                formCargos.addEventListener("submit", function (e) {
+                    if (CUENTA_SALDADA) {
+                        e.preventDefault();
+                        alert("Esta cuenta ya está saldada ($0.00). No se permiten más abonos.");
+                        return;
+                    }
+                    const valor = TIENE_TRATAMIENTO ? 0 : (parseFloat(inputValor && inputValor.value) || 0);
+                    const abono = parseFloat(inputAbono && inputAbono.value) || 0;
+                    if (abono > SALDO_ACTUAL + valor) {
+                        e.preventDefault();
+                        const maximo = (SALDO_ACTUAL + valor).toFixed(2);
+                        alert(`El abono ($${abono.toFixed(2)}) no puede superar el saldo pendiente total ($${maximo}).`);
+                        inputAbono.focus();
+                    }
+                });
+            }
+
+            document.querySelectorAll(".form-editar-cargo").forEach(function (form) {
+                const v = form.querySelector('input[name="valor"]');
+                const a = form.querySelector('input[name="abono"]');
+                const p = form.querySelector(".pendiente-edicion");
+                if (!v || !a || !p) return;
+
+                function recalcularFila() {
+                    const val = parseFloat(v.value) || 0;
+                    const abo = parseFloat(a.value) || 0;
+                    const rest = Math.max(0, val - abo);
+                    p.textContent = "Pendiente: $" + rest.toFixed(2);
+                    p.className = "pendiente-edicion text-xs font-bold " + (rest > 0 ? "text-red-600" : "text-emerald-600");
+                }
+
+                v.addEventListener("input", recalcularFila);
+                a.addEventListener("input", recalcularFila);
+                recalcularFila();
+            });
+        });
+    </script>
+</body>
+</html>

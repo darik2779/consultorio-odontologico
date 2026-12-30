@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultorio Odontológico - Inicio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col">
+    <nav class="bg-blue-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <a href="/" class="flex items-center gap-2 text-xl font-bold tracking-tight">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7 text-cyan-300">
+                    <path d="M12 2c-2.5 0-4.2 1-5.6 1C4.6 3 3 4.8 3 7.5c0 3 1.4 5.8 2.2 8.2.6 1.8.8 4.3 2 5.3.7.6 1.5.5 2-.3.7-1.1 1-3.2 1.8-4.7.3-.6.7-.9 1-.9s.7.3 1 .9c.8 1.5 1.1 3.6 1.8 4.7.5.8 1.3.9 2 .3 1.2-1 1.4-3.5 2-5.3.8-2.4 2.2-5.2 2.2-8.2C21 4.8 19.4 3 17.6 3c-1.4 0-3.1-1-5.6-1z"/>
+                </svg>
+                <span>Consultorio Odontológico</span>
+            </a>
+
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <a href="/" class="hover:underline font-semibold">Inicio</a>
+                <a href="/inasistencias" class="bg-amber-500 hover:bg-amber-600 px-3 py-1.5 rounded-lg font-medium transition">
+                    Inasistencias
+                </a>
+                {% if usuario %}
+                <span class="bg-blue-800 px-3 py-1.5 rounded-lg text-xs font-medium">
+                    {{ usuario.username }} ({{ usuario.rol }})
+                </span>
+                <a href="/cambiar-clave" class="bg-slate-600 hover:bg-slate-700 px-3 py-1.5 rounded-lg font-medium transition">
+                    ¿Desea cambiar su clave?
+                </a>
+                <a href="/logout" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-semibold transition">
+                    Cerrar sesión
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto w-full p-4 flex-grow space-y-6">
+        {% if msg == "paciente_guardado" %}
+        <div class="bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-lg text-sm">
+            Paciente registrado correctamente.
+        </div>
+        {% elif msg == "cedula_invalida" %}
+        <div class="bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded-lg text-sm font-semibold">
+            La cédula debe contener exactamente 10 dígitos numéricos.
+        </div>
+        {% elif msg == "cedula_duplicada" %}
+        <div class="bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded-lg text-sm font-semibold">
+            Este usuario ya existe o ya se encuentra registrado con esa cédula.
+        </div>
+        {% elif msg == "cita_guardada" %}
+        <div class="bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-lg text-sm">
+            Nueva sesión agendada en la lista de Próximas Citas.
+        </div>
+        {% elif msg == "cita_eliminada" %}
+        <div class="bg-amber-100 border border-amber-400 text-amber-800 px-4 py-3 rounded-lg text-sm">
+            Cita eliminada de la agenda.
+        </div>
+        {% elif msg == "cita_atendida" %}
+        <div class="bg-blue-100 border border-blue-400 text-blue-800 px-4 py-3 rounded-lg text-sm">
+            Cita marcada como atendida y retirada de pendientes.
+        </div>
+        {% elif msg == "paciente_eliminado" %}
+        <div class="bg-amber-100 border border-amber-400 text-amber-800 px-4 py-3 rounded-lg text-sm">
+            Paciente eliminado correctamente.
+        </div>
+        {% elif msg == "sin_permiso" %}
+        <div class="bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded-lg text-sm">
+            No tienes permisos para realizar esa acción.
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section class="bg-white p-6 rounded-xl shadow space-y-4">
+                <h2 class="text-lg font-bold text-blue-900">Registrar Nuevo Paciente</h2>
+                <form action="/pacientes" method="POST" autocomplete="off" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Cédula (10 dígitos) *</label>
+                        <input type="text" name="cedula" id="input_cedula" required inputmode="numeric"
+                            pattern="\d{10}" maxlength="10" minlength="10"
+                            placeholder="Ej: 1712345678"
+                            title="Ingrese exactamente 10 dígitos numéricos"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nombres y apellidos *</label>
+                        <input type="text" name="nombres" required placeholder="Ej: Juan Pérez"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Número de celular</label>
+                        <input type="text" name="telefono" placeholder="Ej: 0991234567"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+                        <input type="email" name="email" placeholder="Ej: paciente@correo.com"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alergias</label>
+                        <input type="text" name="alergias" value="Ninguna"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Enfermedades base</label>
+                        <input type="text" name="enfermedades_base" value="Ninguna"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <button type="submit"
+                        class="sm:col-span-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+                        Guardar Paciente
+                    </button>
+                </form>
+            </section>
+
+            <section class="bg-white p-6 rounded-xl shadow space-y-4">
+                <h2 class="text-lg font-bold text-blue-900">Agendar Nueva Cita</h2>
+                <form action="/citas" method="POST" autocomplete="off" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Paciente *</label>
+                        <input type="text" id="buscar_paciente_cita" placeholder="Buscar por cédula o nombre..." autocomplete="off"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm mb-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <select name="paciente_id" id="select_paciente_cita" required
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="">Seleccione un paciente...</option>
+                            {% for p in pacientes %}
+                            <option value="{{ p.id }}"
+                                data-texto="{{ p.cedula }} {{ p.nombres|lower }}"
+                                data-motivo="{{ motivos_sugeridos.get(p.id, 'Consulta / Evaluación inicial') }}">
+                                {{ p.nombres }} ({{ p.cedula }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha y hora *</label>
+                        <input type="datetime-local" name="fecha_hora" required
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Motivo de la consulta *</label>
+                        <input type="text" name="motivo" id="motivo_cita" required placeholder="Ej: Revisión / Control de tratamiento"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <button type="submit"
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+                        Agendar Cita
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <section class="bg-white p-6 rounded-xl shadow space-y-4 border-l-4 border-emerald-500">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+                <h2 class="text-lg font-bold text-blue-900">Próximas Citas / Agenda Pendiente</h2>
+                <span class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full">
+                    {{ citas_pendientes|length if citas_pendientes is defined else 0 }} pendiente(s)
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-emerald-50 text-emerald-900 border-b text-xs uppercase">
+                            <th class="p-3">Fecha y Hora</th>
+                            <th class="p-3">Paciente</th>
+                            <th class="p-3">Cédula</th>
+                            <th class="p-3">Motivo de la consulta</th>
+                            <th class="p-3 text-right">Gestión</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in citas_pendientes %}
+                        <tr class="border-b hover:bg-slate-50">
+                            <td class="p-3 font-medium text-slate-700">
+                                {{ c.fecha_hora.strftime("%d/%m/%Y %H:%M") if c.fecha_hora else "-" }}
+                            </td>
+                            <td class="p-3 font-semibold text-blue-900">{{ c.paciente.nombres }}</td>
+                            <td class="p-3 text-slate-600">{{ c.paciente.cedula }}</td>
+                            <td class="p-3">{{ c.motivo }}</td>
+                            <td class="p-3 text-right space-x-1">
+                                <a href="/pacientes/{{ c.paciente_id }}"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-semibold inline-block">
+                                    Ir a Ficha
+                                </a>
+                                <form action="/citas/{{ c.id }}/atendida" method="POST" class="inline">
+                                    <button type="submit"
+                                        class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-semibold">
+                                        Atendida
+                                    </button>
+                                </form>
+                                <form action="/citas/{{ c.id }}/eliminar" method="POST" class="inline"
+                                      onsubmit="return confirm('¿Suprimir esta cita de la agenda?');">
+                                    <button type="submit"
+                                        class="bg-red-100 hover:bg-red-200 text-red-800 px-2.5 py-1 rounded text-xs font-semibold">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="p-4 text-center text-slate-500">
+                                No hay citas pendientes en la agenda.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="bg-white p-6 rounded-xl shadow space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+                <h2 class="text-lg font-bold text-blue-900">Pacientes Registrados</h2>
+                <form action="/" method="GET" class="flex gap-2">
+                    <input type="text" name="q" value="{{ q or '' }}" placeholder="Buscar por cédula o nombre"
+                        class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button type="submit"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition">
+                        Buscar
+                    </button>
+                </form>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-blue-50 text-blue-900 border-b text-xs uppercase">
+                            <th class="p-3">Cédula</th>
+                            <th class="p-3">Nombres</th>
+                            <th class="p-3">Número de celular</th>
+                            <th class="p-3">Correo electrónico</th>
+                            <th class="p-3 text-right">Saldo Pendiente</th>
+                            <th class="p-3 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in pacientes %}
+                        <tr class="border-b hover:bg-slate-50">
+                            <td class="p-3">{{ p.cedula }}</td>
+                            <td class="p-3 font-semibold text-slate-800">{{ p.nombres }}</td>
+                            <td class="p-3">{{ p.telefono or "-" }}</td>
+                            <td class="p-3">{{ p.email or "-" }}</td>
+                            <td class="p-3 text-right font-bold {% if saldos.get(p.id, 0) > 0 %}text-red-600{% else %}text-emerald-600{% endif %}">
+                                ${{ "%.2f"|format(saldos.get(p.id, 0)) }}
+                            </td>
+                            <td class="p-3 text-right space-x-1">
+                                <a href="/pacientes/{{ p.id }}"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs font-semibold inline-block">
+                                    Ver Ficha
+                                </a>
+                                <form action="/pacientes/{{ p.id }}/eliminar" method="POST" class="inline"
+                                      onsubmit="return confirm('¿Eliminar a este paciente y todo su historial?');">
+                                    <button type="submit"
+                                        class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs font-semibold">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="p-4 text-center text-slate-500">No se encontraron pacientes registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-blue-900 text-white text-center py-3 text-sm mt-8">
+        Elaborado por Ing. David Ricardo Valverde Benítez Mgs
+    </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const inputCedula = document.getElementById("input_cedula");
+            if (inputCedula) {
+                inputCedula.addEventListener("input", function () {
+                    this.value = this.value.replace(/\D/g, "").slice(0, 10);
+                });
+            }
+
+            const inputBuscar = document.getElementById("buscar_paciente_cita");
+            const selectPaciente = document.getElementById("select_paciente_cita");
+            const inputMotivo = document.getElementById("motivo_cita");
+            if (!inputBuscar || !selectPaciente) return;
+
+            const opcionesOriginales = Array.from(selectPaciente.options).map(opt => ({
+                value: opt.value,
+                text: opt.text,
+                dataTexto: (opt.dataset.texto || opt.text).toLowerCase(),
+                dataMotivo: opt.dataset.motivo || ""
+            }));
+
+            function sincronizarMotivo() {
+                if (!inputMotivo) return;
+                const actual = selectPaciente.options[selectPaciente.selectedIndex];
+                if (actual && actual.dataset.motivo && !inputMotivo.value.trim()) {
+                    inputMotivo.value = actual.dataset.motivo;
+                }
+            }
+
+            selectPaciente.addEventListener("change", function () {
+                if (!inputMotivo) return;
+                const actual = selectPaciente.options[selectPaciente.selectedIndex];
+                if (actual && actual.dataset.motivo) {
+                    inputMotivo.value = actual.dataset.motivo;
+                }
+            });
+
+            inputBuscar.addEventListener("input", function () {
+                const termino = inputBuscar.value.toLowerCase().trim();
+                const terminoSinGuion = termino.replace(/[-\s]/g, "");
+
+                selectPaciente.innerHTML = "";
+
+                const filtradas = opcionesOriginales.filter((opt, idx) => {
+                    if (idx === 0) return true;
+                    const textoSinGuion = opt.dataTexto.replace(/[-\s]/g, "");
+                    return opt.dataTexto.includes(termino) || textoSinGuion.includes(terminoSinGuion);
+                });
+
+                filtradas.forEach(opt => {
+                    const option = document.createElement("option");
+                    option.value = opt.value;
+                    option.text = opt.text;
+                    option.dataset.texto = opt.dataTexto;
+                    option.dataset.motivo = opt.dataMotivo;
+                    selectPaciente.appendChild(option);
+                });
+
+                if (filtradas.length === 2) {
+                    selectPaciente.selectedIndex = 1;
+                    sincronizarMotivo();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
